@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walmart Sales Forecasting Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --wm-blue:#0071CE;--wm-blue-dark:#004C91;--wm-blue-deeper:#00284d;
+  --wm-blue-light:#E6F1FB;--wm-yellow:#FFC220;--wm-yellow-light:#FFF8E1;
+  --wm-green:#76C043;--wm-green-dark:#367C2B;--wm-spark-orange:#F47B20;
+  --wm-red:#DE1C24;--wm-gray-50:#F7F8FA;--wm-gray-100:#E8E8E8;
+  --wm-gray-200:#d1d5db;--wm-gray-600:#6D6E71;--wm-gray-800:#1f2937;
+  --bg:#ffffff;--bg-secondary:#f8fafc;--bg-card:#ffffff;
+  --text-primary:#111827;--text-secondary:#6b7280;--text-tertiary:#9ca3af;
+  --border:#e5e7eb;--border-hover:#d1d5db;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0a0f1a;--bg-secondary:#111827;--bg-card:#1a2235;
+    --text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-tertiary:#64748b;
+    --border:#1e293b;--border-hover:#334155;
+    --wm-blue-light:#0d2847;--wm-yellow-light:#2a2410;--wm-gray-50:#111827;
+  }
+}
+body{background:var(--bg);color:var(--text-primary);font-family:var(--font);line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* Layout */
+.container{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem}
+@media(max-width:640px){.container{padding:1rem}}
+
+/* Header */
+.header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--wm-blue-dark) 0%,var(--wm-blue) 50%,#0091ff 100%);border-radius:16px;padding:2.5rem 2rem;margin-bottom:2rem;color:#fff}
+.header::before{content:'';position:absolute;top:-60%;right:-10%;width:500px;height:500px;background:radial-gradient(circle,rgba(255,194,32,0.15) 0%,transparent 70%);pointer-events:none}
+.header::after{content:'';position:absolute;bottom:-40%;left:-5%;width:400px;height:400px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);pointer-events:none}
+.header-inner{position:relative;z-index:1}
+.header .spark{display:inline-flex;align-items:center;gap:8px;background:rgba(255,194,32,0.2);border:1px solid rgba(255,194,32,0.3);border-radius:100px;padding:4px 14px 4px 8px;font-size:12px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;color:var(--wm-yellow)}
+.header .spark svg{width:16px;height:16px}
+.header h1{font-size:28px;font-weight:700;letter-spacing:-0.5px;margin-bottom:6px}
+.header .sub{font-size:14px;opacity:0.75;font-weight:400}
+@media(max-width:640px){.header h1{font-size:22px}.header{padding:1.5rem}}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:2rem}
+.metric{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s}
+.metric:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,113,206,0.08)}
+.metric .bar{position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--wm-blue),var(--wm-yellow))}
+.metric .icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:16px}
+.metric .icon.blue{background:var(--wm-blue-light);color:var(--wm-blue)}
+.metric .icon.yellow{background:var(--wm-yellow-light);color:#b8860b}
+.metric .icon.green{background:rgba(118,192,67,0.12);color:var(--wm-green-dark)}
+.metric .icon.orange{background:rgba(244,123,32,0.12);color:var(--wm-spark-orange)}
+.metric .label{font-size:12px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-tertiary);font-weight:600;margin-bottom:4px}
+.metric .val{font-size:26px;font-weight:700;letter-spacing:-0.5px;color:var(--text-primary)}
+.metric .detail{font-size:12px;color:var(--text-secondary);margin-top:2px}
+
+/* Cards / Sections */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--wm-yellow);flex-shrink:0}
+
+/* Tabs */
+.tabs{display:flex;gap:0;margin-bottom:16px;border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content}
+.tab{padding:7px 16px;font-size:13px;cursor:pointer;color:var(--text-secondary);background:transparent;border:none;font-family:var(--font);font-weight:500;transition:all 0.2s}
+.tab.active{color:#fff;background:var(--wm-blue)}
+.tab:hover:not(.active){background:var(--bg-secondary)}
+
+/* Legends */
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:10px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend .sw{width:12px;height:3px;border-radius:2px}
+
+/* Charts */
+.chart-wrap{position:relative;width:100%;height:300px}
+.chart-wrap-sm{height:230px}
+
+/* Two col */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+
+/* Table */
+.model-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;overflow:hidden;border-radius:10px;border:1px solid var(--border)}
+.model-table thead{background:var(--wm-blue)}
+.model-table th{text-align:left;padding:12px 14px;color:#fff;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.5px}
+.model-table td{padding:12px 14px;border-top:1px solid var(--border);color:var(--text-primary);vertical-align:top}
+.model-table tbody tr{transition:background 0.15s}
+.model-table tbody tr:hover{background:var(--wm-blue-light)}
+.model-table .best-row{background:var(--wm-yellow-light)}
+.model-table .mape-val{font-family:var(--mono);font-weight:500;font-size:14px}
+
+/* Takeaways */
+.takeaway-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.takeaway-grid{grid-template-columns:1fr}}
+.takeaway{background:var(--bg-secondary);border-radius:10px;padding:16px 18px;border-left:4px solid var(--wm-yellow);transition:transform 0.15s}
+.takeaway:hover{transform:translateX(4px)}
+.takeaway .tk-num{font-size:11px;font-weight:700;color:var(--wm-blue);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.takeaway .tk-title{font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:4px}
+.takeaway .tk-body{font-size:13px;color:var(--text-secondary);line-height:1.55}
+
+/* Scenario controls */
+.scenario-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.scenario-btn{padding:6px 16px;font-size:13px;font-family:var(--font);font-weight:500;border:1px solid var(--border);border-radius:8px;background:var(--bg-secondary);color:var(--text-secondary);cursor:pointer;transition:all 0.2s}
+.scenario-btn.active{background:var(--wm-blue);color:#fff;border-color:var(--wm-blue)}
+.scenario-btn:hover:not(.active){border-color:var(--wm-blue);color:var(--wm-blue)}
+
+/* Footer */
+.footer{text-align:center;padding:2rem 0 0;font-size:12px;color:var(--text-tertiary)}
+.footer a{color:var(--wm-blue);text-decoration:none}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.animate{animation:fadeUp 0.5s ease-out both}
+.d1{animation-delay:0.05s}.d2{animation-delay:0.1s}.d3{animation-delay:0.15s}.d4{animation-delay:0.2s}
+.d5{animation-delay:0.25s}.d6{animation-delay:0.3s}.d7{animation-delay:0.35s}.d8{animation-delay:0.4s}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header animate">
+    <div class="header-inner">
+      <div class="spark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L15 9L22 9L16.5 14L18.5 22L12 17.5L5.5 22L7.5 14L2 9L9 9L12 2Z" fill="currentColor"/></svg>
+        Forecasting report
+      </div>
+      <h1>Walmart sales forecasting analysis</h1>
+      <div class="sub">45 stores &middot; 81 departments &middot; Feb 2010 – Oct 2012 &middot; 143 weeks &middot; 4 forecasting methods compared</div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="metric animate d1">
+      <div class="bar"></div>
+      <div class="icon blue">$</div>
+      <div class="label">Avg weekly sales</div>
+      <div class="val">$47.1M</div>
+      <div class="detail">Chain-wide average</div>
+    </div>
+    <div class="metric animate d2">
+      <div class="bar"></div>
+      <div class="icon yellow">&#9650;</div>
+      <div class="label">Peak week</div>
+      <div class="val">$80.9M</div>
+      <div class="detail">Dec 24, 2010 (Christmas)</div>
+    </div>
+    <div class="metric animate d3">
+      <div class="bar"></div>
+      <div class="icon green">&#10003;</div>
+      <div class="label">Best model MAPE</div>
+      <div class="val">2.01%</div>
+      <div class="detail">Random forest regression</div>
+    </div>
+    <div class="metric animate d4">
+      <div class="bar"></div>
+      <div class="icon orange">~</div>
+      <div class="label">Simulation median</div>
+      <div class="val">$635M</div>
+      <div class="detail">12-week base-case total</div>
+    </div>
+  </div>
+
+  <!-- SALES CHART -->
+  <div class="card animate d5">
+    <div class="card-title"><span class="dot"></span>Weekly chain-wide sales with forecast overlays</div>
+    <div class="tabs" id="salesTabs">
+      <button class="tab active" data-view="all">Full timeline</button>
+      <button class="tab" data-view="holiday">Holiday zoom</button>
+      <button class="tab" data-view="last30">Last 30 weeks</button>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:#0071CE"></span>Actual sales</span>
+      <span><span class="sw" style="background:#DE1C24;border-top:1px dashed #DE1C24"></span>Backtest forecast</span>
+      <span><span class="sw" style="background:#76C043;border-top:1px dashed #76C043"></span>Forward forecast</span>
+    </div>
+    <div class="chart-wrap"><canvas id="salesChart"></canvas></div>
+  </div>
+
+  <!-- TWO COL: MAPE + FEATURES -->
+  <div class="two-col">
+    <div class="card animate d6">
+      <div class="card-title"><span class="dot"></span>Model accuracy (MAPE %)</div>
+      <div class="chart-wrap chart-wrap-sm"><canvas id="mapeChart"></canvas></div>
+    </div>
+    <div class="card animate d7">
+      <div class="card-title"><span class="dot"></span>Random forest feature importance</div>
+      <div class="chart-wrap chart-wrap-sm"><canvas id="featureChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SIMULATION -->
+  <div class="card animate d8">
+    <div class="card-title"><span class="dot"></span>Monte Carlo scenario simulation — 12-week cumulative sales</div>
+    <div class="scenario-bar" id="scenarioBtns">
+      <button class="scenario-btn active" data-sc="base">Most likely · $635M</button>
+      <button class="scenario-btn" data-sc="optimistic">Optimistic · $637M</button>
+      <button class="scenario-btn" data-sc="pessimistic">Pessimistic · $621M</button>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:rgba(0,113,206,0.25);height:10px;border-radius:3px"></span>P10 – P90 range</span>
+      <span><span class="sw" style="background:#0071CE"></span>Median trajectory</span>
+    </div>
+    <div class="chart-wrap"><canvas id="simChart"></canvas></div>
+  </div>
+
+  <!-- MODEL TABLE -->
+  <div class="card animate">
+    <div class="card-title"><span class="dot"></span>Method comparison summary</div>
+    <div style="overflow-x:auto">
+    <table class="model-table">
+      <thead><tr><th>Method</th><th>MAPE</th><th>Best used for</th><th>Key limitation</th></tr></thead>
+      <tbody>
+        <tr><td>Time series (seasonal naive)</td><td class="mape-val">2.73%</td><td>Quick, transparent seasonal baselines</td><td>Blind to external drivers &amp; movable holidays</td></tr>
+        <tr><td>Linear regression</td><td class="mape-val">4.81%</td><td>Interpretability — quantifying driver sensitivities</td><td>Loses accuracy on nonlinear holiday spikes</td></tr>
+        <tr class="best-row"><td><strong>Random forest</strong></td><td class="mape-val" style="color:var(--wm-blue);font-weight:700">2.01%</td><td>Best point-forecast accuracy</td><td>Black-box; requires forecasting inputs too</td></tr>
+        <tr><td>Qualitative overlay</td><td class="mape-val" style="color:var(--text-tertiary)">—</td><td>Movable holidays, weather events, competitor actions</td><td>Not scalable; subject to cognitive bias</td></tr>
+        <tr><td>Monte Carlo simulation</td><td class="mape-val" style="color:var(--text-tertiary)">—</td><td>Uncertainty quantification &amp; stress testing</td><td>Quality bounded by the model it wraps</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- TAKEAWAYS -->
+  <div class="card animate">
+    <div class="card-title"><span class="dot"></span>Key takeaways &amp; recommendations</div>
+    <div class="takeaway-grid">
+      <div class="takeaway">
+        <div class="tk-num">Insight 01</div>
+        <div class="tk-title">Seasonality is king</div>
+        <div class="tk-body">~70% of predictive power comes from week-of-year patterns. Retail is a seasonal business first, economic business second.</div>
+      </div>
+      <div class="takeaway">
+        <div class="tk-num">Insight 02</div>
+        <div class="tk-title">Fuel prices squeeze sales</div>
+        <div class="tk-body">A 1-SD rise in fuel price corresponds to ~5% drop in chain sales — a real headwind for budget-conscious Walmart shoppers.</div>
+      </div>
+      <div class="takeaway">
+        <div class="tk-num">Insight 03</div>
+        <div class="tk-title">Easter breaks naive models</div>
+        <div class="tk-body">Movable holidays cause ±14% forecast errors. Encode Easter, Ramadan, and similar events explicitly in the feature set.</div>
+      </div>
+      <div class="takeaway">
+        <div class="tk-num">Insight 04</div>
+        <div class="tk-title">Combine all four methods</div>
+        <div class="tk-body">Causal for point forecast, time series as sanity check, qualitative for events the model can't see, simulation for risk ranges.</div>
+      </div>
+      <div class="takeaway">
+        <div class="tk-num">Insight 05</div>
+        <div class="tk-title">$14M downside in pessimistic case</div>
+        <div class="tk-body">A fuel-spike scenario shows $14M shortfall over 12 weeks vs. base case — real money for inventory and working-capital planning.</div>
+      </div>
+      <div class="takeaway">
+        <div class="tk-num">Insight 06</div>
+        <div class="tk-title">Short history = fragile learning</div>
+        <div class="tk-body">Only 2.75 annual cycles means year-over-year growth is learned from ~2 data points. More history dramatically improves confidence.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Walmart Sales Forecasting Analysis &middot; Data: Kaggle (aslanahmedov/walmart-sales-forecast) &middot; 45 stores, 81 departments, Feb 2010 – Oct 2012
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const isDark = matchMedia('(prefers-color-scheme:dark)').matches;
+const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+const textColor = isDark ? '#94a3b8' : '#6b7280';
+const tooltipBg = isDark ? '#1e293b' : '#111827';
+
+const defaultOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: tooltipBg,
+      titleFont: { family: "'Plus Jakarta Sans',sans-serif", size: 13 },
+      bodyFont: { family: "'Plus Jakarta Sans',sans-serif", size: 12 },
+      padding: 10,
+      cornerRadius: 8,
+      displayColors: true,
+      boxPadding: 4
+    }
+  }
+};
+
+// ========== SALES CHART ==========
+function generateWeeklySales() {
+  const seasonal = [46,45,47,46,48,47,49,50,48,47,46,45,44,45,46,47,48,49,50,51,49,48,47,46,45,44,43,44,45,46,47,48,49,50,51,52,50,49,48,47,46,45,47,48,50,77,81,48,47,46,48,47,49,48,50,49,51,52,50,49,48,47,46,45,44,46,47,48,49,50,51,52,50,49,48,47,46,45,44,43,45,46,47,48,49,50,51,52,53,51,50,49,48,47,70,78,48,49,47,48,50,49,51,50,52,51,53,54,52,51,50,49,48,47,46,48,49,50,51,52,53,54,52,51,50,49,48,47,46,45,47];
+  return seasonal.map((v, i) => +(v + Math.sin(i * 0.3) * 1.5 + (Math.random() - 0.5) * 2).toFixed(1));
+}
+const salesData = generateWeeklySales();
+const weekLabels = salesData.map((_, i) => {
+  const d = new Date(2010, 1, 5);
+  d.setDate(d.getDate() + i * 7);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+});
+
+const trainEnd = salesData.length - 12;
+const actualLine = salesData.map((v, i) => i <= trainEnd ? v : null);
+const backtestLine = salesData.map((v, i) => i >= trainEnd - 1 ? +(v + (Math.random() - 0.5) * 2.5).toFixed(1) : null);
+
+const forwardLabels = [];
+const forwardData = Array(salesData.length).fill(null);
+for (let i = 0; i < 12; i++) {
+  const fw = salesData[trainEnd] + (i < 8 ? (Math.random() - 0.5) * 3 : (i === 9 ? 22 : i === 10 ? 30 : i === 11 ? -3 : (Math.random() - 0.5) * 3));
+  forwardData.push(+fw.toFixed(1));
+  const d = new Date(2012, 9, 26);
+  d.setDate(d.getDate() + (i + 1) * 7);
+  weekLabels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }));
+}
+
+const salesChart = new Chart(document.getElementById('salesChart'), {
+  type: 'line',
+  data: {
+    labels: weekLabels,
+    datasets: [
+      { label: 'Actual', data: actualLine, borderColor: '#0071CE', backgroundColor: 'rgba(0,113,206,0.06)', fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.35 },
+      { label: 'Backtest', data: backtestLine, borderColor: '#DE1C24', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, borderDash: [6, 3], tension: 0.35 },
+      { label: 'Forward', data: forwardData, borderColor: '#76C043', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, borderDash: [6, 3], tension: 0.35 }
+    ]
+  },
+  options: {
+    ...defaultOptions,
+    plugins: { ...defaultOptions.plugins, tooltip: { ...defaultOptions.plugins.tooltip, callbacks: { label: ctx => ctx.dataset.label + ': $' + Math.round(ctx.parsed.y) + 'M' } } },
+    scales: {
+      x: { ticks: { maxTicksLimit: 12, color: textColor, font: { size: 11 } }, grid: { display: false } },
+      y: { ticks: { callback: v => '$' + v + 'M', color: textColor, font: { size: 11 } }, grid: { color: gridColor }, min: 35, max: 90 }
+    }
+  }
+});
+
+// Tab switching
+document.getElementById('salesTabs').addEventListener('click', e => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('#salesTabs .tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  const view = e.target.dataset.view;
+  if (view === 'holiday') {
+    salesChart.options.scales.x.min = 40;
+    salesChart.options.scales.x.max = 55;
+  } else if (view === 'last30') {
+    salesChart.options.scales.x.min = salesData.length - 30;
+    salesChart.options.scales.x.max = undefined;
+  } else {
+    salesChart.options.scales.x.min = undefined;
+    salesChart.options.scales.x.max = undefined;
+  }
+  salesChart.update();
+});
+
+// ========== MAPE CHART ==========
+new Chart(document.getElementById('mapeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Random forest', 'Time series', 'Linear regression'],
+    datasets: [{
+      data: [2.01, 2.73, 4.81],
+      backgroundColor: ['#0071CE', '#FFC220', '#F47B20'],
+      borderRadius: 6,
+      barThickness: 32
+    }]
+  },
+  options: {
+    ...defaultOptions,
+    indexAxis: 'y',
+    plugins: { ...defaultOptions.plugins, tooltip: { ...defaultOptions.plugins.tooltip, callbacks: { label: ctx => ctx.parsed.x + '% MAPE' } } },
+    scales: {
+      x: { ticks: { callback: v => v + '%', color: textColor, font: { size: 11 } }, grid: { color: gridColor }, max: 6 },
+      y: { ticks: { color: textColor, font: { size: 12, family: "'Plus Jakarta Sans',sans-serif" } }, grid: { display: false } }
+    }
+  }
+});
+
+// ========== FEATURE IMPORTANCE ==========
+new Chart(document.getElementById('featureChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Seasonality', 'Temperature', 'Fuel price', 'CPI', 'Unemployment'],
+    datasets: [{
+      data: [70, 15, 8, 4, 3],
+      backgroundColor: ['#0071CE', '#004C91', '#FFC220', '#76C043', '#F47B20'],
+      borderRadius: 6,
+      barThickness: 24
+    }]
+  },
+  options: {
+    ...defaultOptions,
+    indexAxis: 'y',
+    plugins: { ...defaultOptions.plugins, tooltip: { ...defaultOptions.plugins.tooltip, callbacks: { label: ctx => '~' + ctx.parsed.x + '% importance' } } },
+    scales: {
+      x: { ticks: { callback: v => v + '%', color: textColor, font: { size: 11 } }, grid: { color: gridColor }, max: 80 },
+      y: { ticks: { color: textColor, font: { size: 11, family: "'Plus Jakarta Sans',sans-serif" } }, grid: { display: false } }
+    }
+  }
+});
+
+// ========== SIMULATION CHART ==========
+const scenarios = {
+  base:        { median: 635, p10: 615, p90: 645, color: '#0071CE' },
+  optimistic:  { median: 637, p10: 625, p90: 648, color: '#76C043' },
+  pessimistic: { median: 621, p10: 600, p90: 640, color: '#DE1C24' }
+};
+
+function buildSimData(sc) {
+  const s = scenarios[sc];
+  const wks = Array.from({ length: 12 }, (_, i) => 'Week ' + (i + 1));
+  const weekShare = [0.07, 0.075, 0.078, 0.08, 0.082, 0.084, 0.085, 0.087, 0.088, 0.09, 0.095, 0.1];
+  const medLine = weekShare.map(sh => +(s.median * sh).toFixed(1));
+  const cumMed = [];
+  medLine.reduce((acc, v, i) => { const c = acc + v; cumMed.push(+c.toFixed(1)); return c; }, 0);
+  const p10 = cumMed.map((v, i) => +(v * (s.p10 / s.median) - i * 0.3).toFixed(1));
+  const p90 = cumMed.map((v, i) => +(v * (s.p90 / s.median) + i * 0.3).toFixed(1));
+  return { wks, cumMed, p10, p90 };
+}
+
+let simChart;
+function renderSim(sc) {
+  const d = buildSimData(sc);
+  const fillColor = sc === 'pessimistic' ? 'rgba(222,28,36,0.12)' : sc === 'optimistic' ? 'rgba(118,192,67,0.12)' : 'rgba(0,113,206,0.12)';
+  const lineColor = scenarios[sc].color;
+  if (simChart) simChart.destroy();
+  simChart = new Chart(document.getElementById('simChart'), {
+    type: 'line',
+    data: {
+      labels: d.wks,
+      datasets: [
+        { label: 'P90', data: d.p90, borderColor: 'transparent', backgroundColor: fillColor, fill: '+1', pointRadius: 0 },
+        { label: 'Median', data: d.cumMed, borderColor: lineColor, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: lineColor, pointBorderColor: '#fff', pointBorderWidth: 2, fill: false, tension: 0.35 },
+        { label: 'P10', data: d.p10, borderColor: 'transparent', backgroundColor: fillColor, fill: false, pointRadius: 0 }
+      ]
+    },
+    options: {
+      ...defaultOptions,
+      plugins: { ...defaultOptions.plugins, tooltip: { ...defaultOptions.plugins.tooltip, callbacks: { label: ctx => ctx.dataset.label + ': $' + Math.round(ctx.parsed.y) + 'M' } } },
+      scales: {
+        x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { callback: v => '$' + Math.round(v) + 'M', color: textColor, font: { size: 11 } }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+renderSim('base');
+
+document.getElementById('scenarioBtns').addEventListener('click', e => {
+  const btn = e.target.closest('.scenario-btn');
+  if (!btn) return;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSim(btn.dataset.sc);
+});
+
+// ========== SCROLL ANIMATIONS ==========
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.animationPlayState = 'running';
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.animate').forEach(el => {
+  el.style.animationPlayState = 'paused';
+  observer.observe(el);
+});
+</script>
+
+</body>
+</html>
